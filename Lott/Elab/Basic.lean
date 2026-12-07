@@ -579,8 +579,6 @@ where
 partial
 def toExampleSyntax (ir : Array IR) (canonQualified profile : Name) (enclosingSepBys := 0)
   : CommandElabM (Array Syntax) := do
-  let inline := (← getOptions).get lott.tex.example.singleProductionInline.name
-    lott.tex.example.singleProductionInline.defValue
   let «notex» := (← getOptions).get lott.tex.example.comprehensionNoTex.name
     lott.tex.example.comprehensionNoTex.defValue
   ir.filterMapM fun (mk l ir) => match ir with
@@ -591,11 +589,9 @@ def toExampleSyntax (ir : Array IR) (canonQualified profile : Name) (enclosingSe
           (stop := enclosingSepBys)
           (mkNode (symbolPrefix ++ n) #[·, mkAtom "@", mkIdent <| .str .anonymous ·])
 
-      if inline then
-        if let some { normalProds, .. } := symbolExt.getState env |>.find? n then
-          if normalProds.size == 1 then
-            return mkNode (symbolPrefix ++ n) <|
-              ← toExampleSyntax normalProds.toArray[0]!.snd n profile enclosingSepBys
+      if let some { normalProds, «inline» := true, .. } := symbolExt.getState env |>.find? n then
+        return mkNode (symbolPrefix ++ n) <|
+          ← toExampleSyntax normalProds.toArray[0]!.snd n profile enclosingSepBys
 
       return mkNode (symbolPrefix ++ n) #[
         sepByIdxStrings.foldl (init := mkNode (variablePrefix ++ n) #[l]) (stop := enclosingSepBys)

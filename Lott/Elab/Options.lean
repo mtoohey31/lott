@@ -15,11 +15,6 @@ register_option lott.tex.example.comprehensionNoTex : Bool := {
   descr := "use notex option for example syntax comprehensions in tex output"
 }
 
-register_option lott.tex.example.singleProductionInline : Bool := {
-  defValue := true
-  descr := "inline example syntax of nonterminals with a single production in tex output"
-}
-
 register_option lott.tex.locallyNameless : Bool := {
   defValue := true
   descr := "show locally nameless operations in tex output"

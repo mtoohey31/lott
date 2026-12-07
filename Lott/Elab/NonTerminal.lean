@@ -556,6 +556,7 @@ structure NonTerminal where
   substitutions? : Option (Array (Name × Name))
   texPrePost? : Option (String × String)
   profiles : Array Name
+  «inline» : Bool
 
 namespace NonTerminal
 
@@ -646,7 +647,7 @@ def elabNonTerminals (nts : Array Syntax) : CommandElabM Unit := do
   -- following steps.
   let ns ← getCurrNamespace
   for nt in nts do
-    let `(NonTerminal| $[nosubst]? nonterminal $[(parent := $parent?)]? $[(tex pre := $_, post := $_)]? $[$names $[notex]? $[(tex := $nameTex?s)]?],* := $_*) := nt
+    let `(NonTerminal| $[inline]? $[nosubst]? nonterminal $[(parent := $parent?)]? $[(tex pre := $_, post := $_)]? $[$names $[notex]? $[(tex := $nameTex?s)]?],* := $_*) := nt
       | throwUnsupportedSyntax
     let names@(canonName :: _) := names.toList | throwUnsupportedSyntax
     let canon := ns ++ canonName.getId
@@ -660,7 +661,7 @@ def elabNonTerminals (nts : Array Syntax) : CommandElabM Unit := do
 
   -- Transform syntax into non-terminal structure.
   let nts ← nts.mapM fun nt => do
-    let `(NonTerminal| $[nosubst%$ns]? nonterminal $[(parent := $parent?)]? $[(tex pre := $pre?, post := $post?)]? $[$names $[notex%$nameNt?s]? $[(tex := $nameTex?s)]?],* := $prods*) := nt
+    let `(NonTerminal| $[inline%$i]? $[nosubst%$ns]? nonterminal $[(parent := $parent?)]? $[(tex pre := $pre?, post := $post?)]? $[$names $[notex%$nameNt?s]? $[(tex := $nameTex?s)]?],* := $prods*) := nt
       | throwUnsupportedSyntax
     let some canon := names[0]? | throwUnsupportedSyntax
     let aliases := names.extract 1 names.size |>.zip <|
@@ -731,7 +732,11 @@ def elabNonTerminals (nts : Array Syntax) : CommandElabM Unit := do
     let profiles := RBTree.toArray <| RBTree.fromArray (cmp := Name.quickCmp) <|
       profiless.flatten.map TSyntax.getId
 
-    return { canon, aliases, prods, parent?, substitutions?, texPrePost?, profiles : NonTerminal }
+    let «inline» := i.isSome
+    if «inline» && prods.size != 1 then
+      logWarningAt i.get! "inline of nonterminal with unexpected number of productions"
+
+    return { canon, aliases, prods, parent?, substitutions?, texPrePost?, profiles, «inline» }
 
   -- Define parser categories.
   for nt in nts do
@@ -789,7 +794,7 @@ def elabNonTerminals (nts : Array Syntax) : CommandElabM Unit := do
   let nts ← nts.mapM fun nt => do
     return { nt with profiles := ← nt.profileClosure ntsMap : NonTerminal }
 
-  for nt@{ canon, aliases, prods, parent?, substitutions?, texPrePost?, profiles } in nts do
+  for nt@{ canon, aliases, prods, substitutions?, texPrePost?, profiles, «inline», .. } in nts do
     -- Add symbol to environment extension before proceeding so that lookups of things within the
     -- current mutual still work properly.
     let normalProds := prods.foldl (init := mkNameMap _) fun acc { name, ir, expand?, .. } =>
@@ -799,7 +804,8 @@ def elabNonTerminals (nts : Array Syntax) : CommandElabM Unit := do
       normalProds,
       substitutions := substitutions?.getD #[],
       texPrePost?,
-      profiles
+      profiles,
+      «inline»
     }
 
   let isLocallyNameless (varName : Name) : CommandElabM Bool :=

@@ -76,8 +76,14 @@ elab_rules : command | `($[locally_nameless%$ln]? metavar $[(tex pre := $pre?, p
     | some pre, some post => pure <| some (pre.getString, post.getString)
     | none, none => pure none
     | _, _ => unreachable!
-  setEnv <| symbolExt.addEntry (← getEnv)
-    { qualified, normalProds := .empty, substitutions := #[], texPrePost?, profiles := #[] }
+  setEnv <| symbolExt.addEntry (← getEnv) {
+    qualified
+    normalProds := .empty
+    substitutions := #[]
+    texPrePost?
+    profiles := #[]
+    «inline» := false
+  }
 
   -- Declare syntax category. For metavariables we just declare the alias name parsers directly in
   -- the syntax category. This differs from variable parsers for non-terminals, for which we declare

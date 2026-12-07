@@ -41,6 +41,7 @@ structure Symbol where
   substitutions : Array (Name × Name)
   texPrePost? : Option (String × String)
   profiles : Array Name
+  «inline» : Bool
 
 instance : Inhabited Symbol where
   default := {
@@ -49,6 +50,7 @@ instance : Inhabited Symbol where
     substitutions := default
     texPrePost? := default
     profiles := default
+    «inline» := default
   }
 
 abbrev SymbolState := NameMap Symbol
