@@ -1,6 +1,3 @@
-import Lott.Data.Function
-import Lott.Data.Nat
-
 namespace List
 
 /-
@@ -92,7 +89,7 @@ theorem exists_fresh (xs : List Nat) : ∃ n, n ∉ xs :=
   let ⟨nxs, nxsgt⟩ := xs.exists_gt
   .intro nxs fun nxsinxs => Nat.not_le_of_lt (nxsgt _ nxsinxs) <| Nat.le_refl _
 
-theorem exists_fresh_inj (xs : List Nat) : ∃ n : Nat → Nat, n.Injective' ∧ ∀ i, n i ∉ xs :=
+theorem exists_fresh_inj (xs : List Nat) : ∃ n : Nat → Nat, n.Injective ∧ ∀ i, n i ∉ xs :=
   let ⟨nxs, nxsgt⟩ := xs.exists_gt
   .intro (fun i => nxs + i) ⟨
     fun _ _ eq => Nat.add_left_cancel eq,

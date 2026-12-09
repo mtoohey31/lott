@@ -1,5 +1,3 @@
-import Lott.Data.Nat
-
 namespace Std.Legacy.Range
 
 def toList' (r : Range) : List Nat := if r.start < r.stop then
@@ -25,7 +23,8 @@ theorem toList'_append (h₁ : l ≤ m) (h₂ : m ≤ n) : [l:m] ++ [m:n] = [l:n
     rw [toList']
     apply Eq.symm
     simp only at *
-    rw [if_pos (Nat.lt_of_lt_of_le h h₂), List.cons_append, toList'_append (Nat.succ_le_of_lt h) h₂]
+    rw [ite_eq_left (Nat.lt_of_lt_of_le h h₂), List.cons_append,
+        toList'_append (Nat.succ_le_of_lt h) h₂]
   · case isFalse h =>
     simp only at *
     have : l = m := match Nat.lt_trichotomy l m with
@@ -45,7 +44,7 @@ theorem toList'_eq_nil_iff : toList' [m:n] = [] ↔ n ≤ m where
     split at eq
     · case isTrue h => nomatch eq
     · case isFalse h => exact Nat.le_of_not_lt h
-  mpr le := by rw [toList', if_neg (Nat.not_lt_of_le le)]
+  mpr le := by rw [toList', ite_eq_right (Nat.not_lt_of_le le)]
 
 theorem mem_of_mem_toList' (h : i ∈ [m:n].toList') : i ∈ [m:n] := by
   rw [toList'] at h
@@ -77,7 +76,7 @@ theorem eq_of_mem_of_map_eq {f g : Nat → α}
   (h : List.map (fun i => f i) [m:n] = List.map (fun i => g i) [m:n]) : ∀ i ∈ [m:n], f i = g i := by
   intro i ⟨mlei, iltn, _⟩
   let mltn := Nat.lt_of_le_of_lt mlei iltn
-  rw [toList', if_pos mltn] at h
+  rw [toList', ite_eq_left mltn] at h
   rw [List.map, List.map] at h
   simp only at h
   by_cases m = i
@@ -152,14 +151,14 @@ theorem map_shift {f : Nat → α} (h : j ≤ m)
   simp only
   split
   · case isTrue h' =>
-    rw [if_pos, List.map, Nat.sub_add_cancel h, ← Nat.sub_add_comm h, ← map, map_shift (m := m + 1),
-        ← List.map]
+    rw [ite_eq_left, List.map, Nat.sub_add_cancel h, ← Nat.sub_add_comm h, ← map,
+        map_shift (m := m + 1), ← List.map]
     · exact Nat.le_succ_of_le h
     · have := Nat.sub_pos_of_lt h'
       rw [Nat.sub_right_comm, Nat.sub_sub, Nat.sub_add_cancel h] at this
       exact Nat.lt_of_sub_pos this
   · case isFalse h' =>
-    rw [List.map, if_neg, List.map]
+    rw [List.map, ite_eq_right, List.map]
     intro h''
     apply h'
     have := Nat.sub_pos_of_lt h''
@@ -175,10 +174,12 @@ theorem map_shift' {f : Nat → α}
   simp only
   split
   · case isTrue h' =>
-    rw [if_pos <| Nat.add_lt_add_right h' _, List.map_cons, List.map_cons, Nat.add_sub_self_right,
-        Nat.add_assoc, Nat.add_comm j 1, ← Nat.add_assoc, ← map, ← map, map_shift']
+    rw [ite_eq_left <| Nat.add_lt_add_right h' _, List.map_cons, List.map_cons,
+        Nat.add_sub_self_right, Nat.add_assoc, Nat.add_comm j 1, ← Nat.add_assoc, ← map, ← map,
+        map_shift']
   · case isFalse h' =>
-    rw [List.map_nil, if_neg <| Nat.not_lt_of_le <| Nat.add_le_add_right (Nat.le_of_not_lt h') _,
+    rw [List.map_nil,
+        ite_eq_right <| Nat.not_lt_of_le <| Nat.add_le_add_right (Nat.le_of_not_lt h') _,
         List.map_nil]
 
 theorem map_append {f : Nat → α} (h₁ : l ≤ m) (h₂ : m ≤ n)
@@ -226,9 +227,10 @@ theorem getElem_toList' (mlt : m < n - l)
 theorem map_getElem!_eq [Inhabited α] {as : List α} : [:as.length].map (getElem! as) = as := by
   match as with
   | [] =>
-    rw [List.length_nil, map, toList', if_neg (Nat.not_lt_of_le (Nat.le_refl _)), List.map_nil]
+    rw [List.length_nil, map, toList', ite_eq_right (Nat.not_lt_of_le (Nat.le_refl _)),
+        List.map_nil]
   | a :: as' =>
-    rw [List.length_cons, map, toList', if_pos (Nat.succ_pos _), List.map_cons,
+    rw [List.length_cons, map, toList', ite_eq_left (Nat.succ_pos _), List.map_cons,
         List.getElem!_cons_zero, ← map, ← map_shift (Nat.le_add_left ..), Nat.add_sub_cancel,
         Nat.add_sub_cancel, map_eq_of_eq_of_mem'' fun _ _ => List.getElem!_cons_succ ..,
         map_getElem!_eq]
@@ -241,7 +243,8 @@ theorem count_toList'_le_one : [m:n].toList'.count l ≤ 1 := by
     simp only
     split
     · case isTrue h' =>
-      cases Nat.eq_of_beq_eq_true' h'
+      have h'' : m = l := by grind
+      subst h''
       rw [List.count_eq_zero_of_not_mem]
       · exact Nat.le_refl _
       · intro lmem
@@ -258,11 +261,11 @@ decreasing_by exact Nat.sub_succ_lt_self _ _ ‹_›
 theorem get!_map [Inhabited α] {f : Nat → α} (iltnsubm : i < n - m)
   : ([m:n].map f)[i]! = f (i + m) := by match i with
   | 0 =>
-    rw [map, toList', if_pos (Nat.lt_of_sub_pos iltnsubm), List.map_cons, List.getElem!_cons_zero,
+    rw [map, toList', ite_eq_left (Nat.lt_of_sub_pos iltnsubm), List.map_cons, List.getElem!_cons_zero,
         Nat.zero_add]
   | i' + 1 =>
     let mltn := Nat.lt_of_sub_pos (Nat.lt_of_le_of_lt (Nat.zero_le _) iltnsubm)
-    rw [map, toList', if_pos mltn, List.map_cons, List.getElem!_cons_succ, ← map,
+    rw [map, toList', ite_eq_left mltn, List.map_cons, List.getElem!_cons_succ, ← map,
         ← map_shift (j := 1) (Nat.succ_le_of_lt (Nat.add_one_pos _)), get!_map, Nat.add_sub_cancel,
         Nat.add_assoc, Nat.add_comm m, ← Nat.add_assoc]
     rw [Nat.add_sub_cancel, Nat.sub_right_comm]
@@ -306,10 +309,10 @@ termination_by n - m
 decreasing_by exact Nat.sub_succ_lt_self _ _ ‹_›
 
 theorem map_eq_cons_of_lt (mltn : m < n) : [m:n].map f = f m :: [m+1:n].map f := by
-  rw [map, toList', if_pos mltn, List.map_cons, ← map]
+  rw [map, toList', ite_eq_left mltn, List.map_cons, ← map]
 
 theorem map_same_eq_nil : [n:n].map f = [] := by
-  rw [map, toList', if_neg <| Nat.not_lt_of_le Nat.le.refl, List.map_nil]
+  rw [map, toList', ite_eq_right <| Nat.not_lt_of_le Nat.le.refl, List.map_nil]
 
 theorem map_eq_snoc_of_lt (mltn : m < n) : [m:n].map f = [m:n - 1].map f ++ [f (n - 1)] := by
   let npos := Nat.lt_of_le_of_lt (Nat.zero_le _) mltn

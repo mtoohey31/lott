@@ -380,10 +380,10 @@ theorem TypeVar_open_inj_of {A B : «Type»} (aninftvA : [[a ∉ ftv(A)]]) (anin
   : A.TypeVar_open a n = B.TypeVar_open a n → A = B := fun AopeqBop => by
   match A, B with
   | .var (.free _), .var (.free _) =>
-    rw [Type.TypeVar_open, if_neg nofun, Type.TypeVar_open, if_neg nofun] at AopeqBop
+    rw [Type.TypeVar_open, ite_eq_right nofun, Type.TypeVar_open, ite_eq_right nofun] at AopeqBop
     exact AopeqBop
   | .var (.free _), .var (.bound _) =>
-    rw [Type.TypeVar_open, if_neg nofun, Type.TypeVar_open] at AopeqBop
+    rw [Type.TypeVar_open, ite_eq_right nofun, Type.TypeVar_open] at AopeqBop
     split at AopeqBop
     · case isTrue h =>
       rw [Type.var.inj AopeqBop] at aninftvA
@@ -393,7 +393,7 @@ theorem TypeVar_open_inj_of {A B : «Type»} (aninftvA : [[a ∉ ftv(A)]]) (anin
     rw [Type.TypeVar_open] at AopeqBop
     split at AopeqBop
     · case isTrue h =>
-      rw [Type.TypeVar_open, if_neg nofun] at AopeqBop
+      rw [Type.TypeVar_open, ite_eq_right nofun] at AopeqBop
       rw [← Type.var.inj AopeqBop] at aninftvB
       nomatch List.not_mem_singleton.mp aninftvB
     · case isFalse h => nomatch AopeqBop
@@ -424,17 +424,17 @@ theorem TypeVar_open_TypeVar_subst_eq_Type_open_of
   : [[a ∉ ftv(A)]] → (A.TypeVar_open a n).TypeVar_subst a B = A.Type_open B n := fun aninftvA => by
   match A with
   | .var (.free _) =>
-    rw [Type.TypeVar_open, if_neg nofun, Type.TypeVar_subst]
+    rw [Type.TypeVar_open, ite_eq_right nofun, Type.TypeVar_subst]
     split
     · case isTrue h =>
       rw [← h] at aninftvA
       nomatch List.not_mem_singleton.mp aninftvA
-    · case isFalse h => rw [Type.Type_open, if_neg nofun]
+    · case isFalse h => rw [Type.Type_open, ite_eq_right nofun]
   | .var (.bound _) =>
     rw [Type.TypeVar_open]
     split
-    · case isTrue h => rw [Type.TypeVar_subst, if_pos rfl, Type.Type_open, if_pos h]
-    · case isFalse h => rw [Type.TypeVar_subst, if_neg nofun, Type.Type_open, if_neg h]
+    · case isTrue h => rw [Type.TypeVar_subst, ite_eq_left rfl, Type.Type_open, ite_eq_left h]
+    · case isFalse h => rw [Type.TypeVar_subst, ite_eq_right nofun, Type.Type_open, ite_eq_right h]
   | [[A' → B']] =>
     rw [Type.TypeVar_open, Type.TypeVar_subst,
         arr.mp aninftvA |>.left.TypeVar_open_TypeVar_subst_eq_Type_open_of,
@@ -452,7 +452,7 @@ theorem TypeVar_close_eq_of {A : «Type»} : [[a ∉ ftv(A)]] → A.TypeVar_clos
       rw [← h] at aninftvA
       nomatch List.not_mem_singleton.mp aninftvA
     · case isFalse h => rfl
-  | .var (.bound _) => rw [Type.TypeVar_close, if_neg nofun]
+  | .var (.bound _) => rw [Type.TypeVar_close, ite_eq_right nofun]
   | [[A' → B]] =>
     rw [Type.TypeVar_close, arr.mp aninftvA |>.left.TypeVar_close_eq_of,
         arr.mp aninftvA |>.right.TypeVar_close_eq_of]
@@ -460,12 +460,12 @@ theorem TypeVar_close_eq_of {A : «Type»} : [[a ∉ ftv(A)]] → A.TypeVar_clos
 
 theorem TypeVar_close_TypeVar_open_of {A : «Type»}
   : [[a ∉ ftv(A)]] → (A.TypeVar_open a n).TypeVar_close a n = A := fun aninftvA => by match A with
-  | .var (.free _) => rw [Type.TypeVar_open, if_neg nofun, aninftvA.TypeVar_close_eq_of]
+  | .var (.free _) => rw [Type.TypeVar_open, ite_eq_right nofun, aninftvA.TypeVar_close_eq_of]
   | .var (.bound _) =>
     rw [Type.TypeVar_open]
     split
-    · case isTrue h => rw [Type.TypeVar_close, if_pos rfl, h]
-    · case isFalse h => rw [Type.TypeVar_close, if_neg nofun]
+    · case isTrue h => rw [Type.TypeVar_close, ite_eq_left rfl, h]
+    · case isFalse h => rw [Type.TypeVar_close, ite_eq_right nofun]
   | [[A' → B]] =>
     rw [Type.TypeVar_open, Type.TypeVar_close,
         arr.mp aninftvA |>.left.TypeVar_close_TypeVar_open_of,
@@ -484,7 +484,7 @@ theorem of_TypeVar_close {A : «Type»} : NotInFreeTypeVars a (A.TypeVar_close a
       rw [List.mem_singleton.mp ain] at h
       nomatch h
   | .var (.bound _) =>
-    rw [Type.TypeVar_close, if_neg nofun]
+    rw [Type.TypeVar_close, ite_eq_right nofun]
     nofun
   | [[A' → B]] =>
     rw [Type.TypeVar_close]
@@ -516,23 +516,23 @@ theorem Type_open_eq_of_TypeVar_open_eq {A A' B : «Type»}
   (aninftvA' : [[a ∉ ftv(A')]]) (Blc : B.TypeVarLocallyClosed o)
   : A.Type_open B n = A'.Type_open B m := by match A, A' with
   | var (.free _), var (.free _) =>
-    rw [TypeVar_open, if_neg nofun, TypeVar_open, if_neg nofun] at h
+    rw [TypeVar_open, ite_eq_right nofun, TypeVar_open, ite_eq_right nofun] at h
     cases h
-    rw [Type_open, if_neg nofun, Type_open, if_neg nofun]
+    rw [Type_open, ite_eq_right nofun, Type_open, ite_eq_right nofun]
   | var (.bound _), var (.free _) =>
     rw [TypeVar_open] at h
     split at h
     · case isTrue h' =>
       cases h'
-      rw [TypeVar_open, if_neg nofun] at h
+      rw [TypeVar_open, ite_eq_right nofun] at h
       cases h
-      rw [Type_open, if_pos rfl, Type_open, if_neg nofun]
+      rw [Type_open, ite_eq_left rfl, Type_open, ite_eq_right nofun]
       nomatch List.not_mem_singleton.mp aninftvA'
     · case isFalse h' =>
-      rw [TypeVar_open, if_neg nofun] at h
+      rw [TypeVar_open, ite_eq_right nofun] at h
       cases h
   | var (.free _), var (.bound _) =>
-    rw [TypeVar_open, if_neg nofun, TypeVar_open] at h
+    rw [TypeVar_open, ite_eq_right nofun, TypeVar_open] at h
     split at h
     · case isTrue h' =>
       cases h'
@@ -550,7 +550,7 @@ theorem Type_open_eq_of_TypeVar_open_eq {A A' B : «Type»}
       · case isTrue h'' =>
         cases h''
         cases h
-        rw [Type_open, if_pos rfl, Type_open, if_pos rfl]
+        rw [Type_open, ite_eq_left rfl, Type_open, ite_eq_left rfl]
       · case isFalse h'' =>
         cases h
     · case isFalse h' =>
@@ -561,7 +561,7 @@ theorem Type_open_eq_of_TypeVar_open_eq {A A' B : «Type»}
         nomatch h
       · case isFalse h'' =>
         cases h
-        rw [Type_open, if_neg h', Type_open, if_neg h'']
+        rw [Type_open, ite_eq_right h', Type_open, ite_eq_right h'']
   | [[A'' → B'']], [[A''' → B''']] =>
     rw [TypeVar_open, TypeVar_open] at h
     let ⟨h', h''⟩ := arr.inj h
@@ -581,36 +581,37 @@ theorem Type_open_TypeVar_subst_eq_of_TypeVar_open_eq {A A' B B' : «Type»}
   : A.Type_open B n = (A'.TypeVar_subst a B).Type_open (B'.Type_open B l) o := by
   match A, A' with
   | var (.free _), var (.free _) =>
-    rw [TypeVar_open, if_neg nofun, Type_open, if_neg nofun] at h
+    rw [TypeVar_open, ite_eq_right nofun, Type_open, ite_eq_right nofun] at h
     cases h
-    rw [Type_open, if_neg nofun, TypeVar_subst]
+    rw [Type_open, ite_eq_right nofun, TypeVar_subst]
     split
     · case isTrue h' =>
       cases h'
       nomatch List.not_mem_singleton.mp aninftvA
-    · case isFalse h' => rw [Type_open, if_neg nofun]
+    · case isFalse h' => rw [Type_open, ite_eq_right nofun]
   | var (.bound _), var (.free _) =>
     rw [TypeVar_open] at h
     split at h
     · case isTrue h' =>
       cases h'
-      rw [Type_open, if_neg nofun] at h
+      rw [Type_open, ite_eq_right nofun] at h
       cases h
-      rw [Type_open, if_pos rfl, TypeVar_subst, if_pos rfl, Blc.Type_open_id]
+      rw [Type_open, ite_eq_left rfl, TypeVar_subst, ite_eq_left rfl, Blc.Type_open_id]
     · case isFalse h' =>
-      rw [Type_open, if_neg nofun] at h
+      rw [Type_open, ite_eq_right nofun] at h
       cases h
   | var (.free _), var (.bound _) =>
-    rw [TypeVar_open, if_neg nofun, Type_open] at h
+    rw [TypeVar_open, ite_eq_right nofun, Type_open] at h
     split at h
     · case isTrue h' =>
       cases h'
-      rw [Type_open, if_neg nofun, TypeVar_subst, if_neg nofun, Type_open, if_pos rfl]
+      rw [Type_open, ite_eq_right nofun, TypeVar_subst, ite_eq_right nofun, Type_open,
+          ite_eq_left rfl]
       match B' with
       | var (.free _) =>
-        rw [TypeVar_open, if_neg nofun] at h
+        rw [TypeVar_open, ite_eq_right nofun] at h
         cases h
-        rw [Type_open, if_neg nofun]
+        rw [Type_open, ite_eq_right nofun]
       | var (.bound _) =>
         rw [TypeVar_open] at h
         split at h
@@ -629,10 +630,11 @@ theorem Type_open_TypeVar_subst_eq_of_TypeVar_open_eq {A A' B B' : «Type»}
       split at h
       · case isTrue h' =>
         cases h'
-        rw [Type_open, if_pos rfl, TypeVar_subst, if_neg nofun, Type_open, if_pos rfl]
+        rw [Type_open, ite_eq_left rfl, TypeVar_subst, ite_eq_right nofun, Type_open,
+            ite_eq_left rfl]
         match B' with
         | var (.free _) =>
-          rw [TypeVar_open, if_neg nofun] at h
+          rw [TypeVar_open, ite_eq_right nofun] at h
           cases h
           nomatch List.not_mem_singleton.mp aninftvB'
         | var (.bound _) =>
@@ -641,7 +643,7 @@ theorem Type_open_TypeVar_subst_eq_of_TypeVar_open_eq {A A' B B' : «Type»}
           · case isTrue h' =>
             cases h'
             cases h
-            rw [Type_open, if_pos rfl]
+            rw [Type_open, ite_eq_left rfl]
           · case isFalse h' => nomatch h
       · case isFalse h' => nomatch h
     · case isFalse h' =>
@@ -649,10 +651,11 @@ theorem Type_open_TypeVar_subst_eq_of_TypeVar_open_eq {A A' B B' : «Type»}
       split at h
       · case isTrue h'' =>
         cases h''
-        rw [Type_open, if_neg h', TypeVar_subst, if_neg nofun, Type_open, if_pos rfl]
+        rw [Type_open, ite_eq_right h', TypeVar_subst, ite_eq_right nofun, Type_open,
+            ite_eq_left rfl]
         match B' with
         | var (.free _) =>
-          rw [TypeVar_open, if_neg nofun] at h
+          rw [TypeVar_open, ite_eq_right nofun] at h
           exact h
         | var (.bound _) =>
           rw [TypeVar_open] at h
@@ -662,10 +665,11 @@ theorem Type_open_TypeVar_subst_eq_of_TypeVar_open_eq {A A' B B' : «Type»}
             cases h
           · case isFalse h'' =>
             cases h
-            rw [Type_open, if_neg h'']
+            rw [Type_open, ite_eq_right h'']
       · case isFalse h'' =>
         cases h
-        rw [Type_open, if_neg h', TypeVar_subst, if_neg nofun, Type_open, if_neg h'']
+        rw [Type_open, ite_eq_right h', TypeVar_subst, ite_eq_right nofun, Type_open,
+            ite_eq_right h'']
   | [[A'' → B'']], [[A''' → B''']] =>
     rw [TypeVar_open, Type_open] at h
     let ⟨h', h''⟩ := arr.inj h
@@ -685,7 +689,7 @@ theorem Type_open_TypeVar_subst_eq_of_TypeVar_open_eq {A A' B B' : «Type»}
       cases h'
       let [[A''' → B''']] := B'
       rw [← TypeVar_open] at h
-      rw [TypeVar_subst, if_neg nofun, Type_open, if_pos rfl]
+      rw [TypeVar_subst, ite_eq_right nofun, Type_open, ite_eq_left rfl]
       exact Type_open_eq_of_TypeVar_open_eq h aninftvA aninftvB' Blc
     · case isFalse h' => nomatch h
   | [[∀ a. A'']], var (.bound _) =>
@@ -695,7 +699,7 @@ theorem Type_open_TypeVar_subst_eq_of_TypeVar_open_eq {A A' B B' : «Type»}
       cases h'
       let [[∀ a. A''']] := B'
       rw [← TypeVar_open] at h
-      rw [TypeVar_subst, if_neg nofun, Type_open, if_pos rfl]
+      rw [TypeVar_subst, ite_eq_right nofun, Type_open, ite_eq_left rfl]
       exact Type_open_eq_of_TypeVar_open_eq h aninftvA aninftvB' Blc
     · case isFalse h' => nomatch h
 
@@ -914,7 +918,7 @@ theorem Type_open_preservation {A : «Type»} {Γ : Environment} (aninftvA : [[a
     TypeWellFormedness [[Γ, Γ' [B / a] ]] (A.Type_open B n) :=
   fun Aopwf => by match A with
   | .var (.free a') =>
-    rw [Type.TypeVar_open, if_neg nofun] at Aopwf
+    rw [Type.TypeVar_open, ite_eq_right nofun] at Aopwf
     let .var a'inaΓ := Aopwf
     match a'inaΓ.append_elim with
     | .inl .head => nomatch List.not_mem_singleton.mp aninftvA
@@ -928,7 +932,7 @@ theorem Type_open_preservation {A : «Type»} {Γ : Environment} (aninftvA : [[a
       rw [Environment.empty_append] at this
       exact this
     · case isFalse h =>
-      rw [Type.TypeVar_open, if_neg h] at Aopwf
+      rw [Type.TypeVar_open, ite_eq_right h] at Aopwf
       nomatch Aopwf
   | [[A' → B']] =>
     rw [Type.TypeVar_open] at Aopwf
@@ -1216,7 +1220,7 @@ theorem Term_open_preservation {E : Term} (EtyB : Typing [[ε, x : A, Γ]] (E.Te
   : Typing Γ (E.Term_open F n) B := by
   match E with
   | .var (.free _) =>
-    rw [Term.Term_open, if_neg nofun]
+    rw [Term.Term_open, ite_eq_right nofun]
     let .var εxAΓwf x'BinεxAΓ := EtyB
     match x'BinεxAΓ.append_elim with
     | .inl ⟨.head, _⟩ => nomatch List.not_mem_singleton.mp xninfvE
@@ -1225,13 +1229,13 @@ theorem Term_open_preservation {E : Term} (EtyB : Typing [[ε, x : A, Γ]] (E.Te
     rw [Term.Term_open]
     split
     · case isTrue h =>
-      rw [← h, Term.TermVar_open, if_pos rfl] at EtyB
+      rw [← h, Term.TermVar_open, ite_eq_left rfl] at EtyB
       let .var εxAΓwf xBinxAΓ := EtyB
       match xBinxAΓ.append_elim with
       | .inl ⟨.head, _⟩ => exact FtyA.weakening εxAΓwf.TermVar_drop
       | .inr xBinΓ => exact xninΓ _ xBinΓ |>.elim
     · case isFalse h =>
-      rw [Term.TermVar_open, if_neg h] at EtyB
+      rw [Term.TermVar_open, ite_eq_right h] at EtyB
       nomatch EtyB
   | [[λ x : A'. E']] =>
     rw [Term.Term_open]
