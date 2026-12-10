@@ -733,7 +733,7 @@ def elabNonTerminals (nts : Array Syntax) : CommandElabM Unit := do
       profiless.flatten.map TSyntax.getId
 
     let «inline» := i.isSome
-    if «inline» && prods.size != 1 then
+    if «inline» && prods.countP (·.expand?.isNone) != 1 then
       logWarningAt i.get! "inline of nonterminal with unexpected number of productions"
 
     return { canon, aliases, prods, parent?, substitutions?, texPrePost?, profiles, «inline» }
