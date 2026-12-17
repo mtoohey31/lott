@@ -113,11 +113,16 @@ def elabJudgementDecls (jds : Array Syntax) : CommandElabM Unit := do
         let ctors ← r.mapM fun rule => do
           let `(InferenceRule| $upper:Lott.InferenceRuleUpper* $[─]* $name $[(comment $[$_]? $[:= $_]?)]* $binders* $[notex%$nt?]? $conclusion:Lott.Judgement) := rule
             | throwUnsupportedSyntax
-          let conclusionKind := conclusion.raw.getKind
+          let mut conclusion := conclusion
+          let mut conclusionKind := conclusion.raw.getKind
+          if conclusionKind == choiceKind then
+            if let some stx := conclusion.raw.getArgs.find? (·.getKind == catName) then
+              conclusion := .mk stx
+              conclusionKind := catName
           if conclusionKind != catName then
             throwErrorAt conclusion
-              "found conclusion judgement syntax kind{indentD conclusionKind}\
-              expected to find kind{indentD catName}\
+              "found conclusion judgement syntax kind{indentD conclusionKind}\n\
+              expected to find kind{indentD catName}\n\
               all conclusions of inference rules in a judgement declaration must be the judgement which is being defined"
 
           let ctorType ← upper.foldrM (init := ← `(term| [[$conclusion:Lott.Judgement]]))
@@ -161,6 +166,18 @@ def elabJudgementDecls (jds : Array Syntax) : CommandElabM Unit := do
 
             if nt?.isSome then
               return none
+
+            let mut conclusion := conclusion
+            let mut conclusionKind := conclusion.raw.getKind
+            if conclusionKind == choiceKind then
+              if let some stx := conclusion.raw.getArgs.find? (·.getKind == catName) then
+                conclusion := .mk stx
+                conclusionKind := catName
+            if conclusionKind != catName then
+              throwErrorAt conclusion
+                "found conclusion judgement syntax kind{indentD conclusionKind}\n\
+                expected to find kind{indentD catName}\n\
+                all conclusions of inference rules in a judgement declaration must be the judgement which is being defined"
 
             let nameTex := name.getId.getFinal.getString!.texEscape
             let hypothesesTexs ← upper.filterMapM fun
